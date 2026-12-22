@@ -1,5 +1,5 @@
 // Uncovered song deep-dive engine
-// Set OPENAI_API_KEY in Supabase Edge Function secrets. Never put it in the website.
+// Set GROQ_API_KEY in Supabase Edge Function secrets. Never put it in the website.
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -16,7 +16,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Use POST." }, 405);
 
-  const apiKey = Deno.env.get("OPENAI_API_KEY");
+  const apiKey = Deno.env.get("GROQ_API_KEY");
   if (!apiKey) return json({ error: "The AI engine is not configured yet. Add the OpenAI secret in Supabase." }, 503);
 
   try {
@@ -57,13 +57,13 @@ Rules:
 - Keep the writing accessible, nuanced, and non-graphic.
 - Content guide is informational, not an official age rating.`;
 
-    const upstream = await fetch("https://api.openai.com/v1/responses", {
+    const upstream = await fetch("https://api.groq.com/openai/v1/responses", {
       method: "POST",
       headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "gpt-6.3-astra",
-        tools: [{ type: "web_search", search_context_size: "medium" }],
-        max_tool_calls: 5,
+        model: "openai/gpt-oss-20b",
+        tools: [{ type: "browser_search" }],
+        tool_choice: "required",
         input: prompt,
       }),
     });
