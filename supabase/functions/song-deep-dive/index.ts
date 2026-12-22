@@ -112,7 +112,7 @@ Deno.serve(async (req) => {
       const match = (searchData.recordings || []).sort((a: any, b: any) => (b.score || 0) - (a.score || 0))[0];
       if (!match?.id) return json({ credits: [], artistCredit: artist, release: "", recordingUrl: "" });
 
-      const detailUrl = "https://musicbrainz.org/ws/2/recording/" + encodeURIComponent(match.id) + "?inc=artist-credits+releases+work-level-rels+artist-rels&fmt=json";
+      const detailUrl = "https://musicbrainz.org/ws/2/recording/" + encodeURIComponent(match.id) + "?inc=artist-credits+releases+work-rels+artist-rels&fmt=json";
       const detailResponse = await requestMusicBrainz(detailUrl);
       if (!detailResponse.ok) {
         console.error("MusicBrainz detail lookup failed:", detailResponse.status);
@@ -143,7 +143,7 @@ Deno.serve(async (req) => {
         if (!releaseSummary.id) continue;
         const releaseUrl = "https://musicbrainz.org/ws/2/release/" +
           encodeURIComponent(releaseSummary.id) +
-          "?inc=recordings+artist-credits+recording-level-rels+work-level-rels+artist-rels+label-rels&fmt=json";
+          "?inc=recordings+artist-credits+recording-rels+work-rels+artist-rels+label-rels&fmt=json";
         try {
           const releaseResponse = await requestMusicBrainz(releaseUrl);
           if (!releaseResponse.ok) {
