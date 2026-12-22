@@ -141,17 +141,44 @@ Deno.serve(async (req) => {
       const normalizeCreditText = (value: string) =>
         value.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
       const normalizedSongTitle = normalizeCreditText(title);
-      const candidateReleases = [...(detail.releases || [])]
-        .sort((a: any, b: any) => {
-          const albumNeedle = normalizeCreditText(album);
-          if (!albumNeedle) return 0;
-          const aTitle = normalizeCreditText(a.title || "");
-          const bTitle = normalizeCreditText(b.title || "");
-          const aMatch = aTitle.includes(albumNeedle) || albumNeedle.includes(aTitle);
-          const bMatch = bTitle.includes(albumNeedle) || albumNeedle.includes(bTitle);
-          return Number(bMatch) - Number(aMatch);
-        })
-        .slice(0, 8);
+      const candidateReleases = [...(detail.releases || [])];
+
+      // The recording search result may omit the best-documented album release.
+      // Search by the selected album + artist as a second route to its track credits.
+      if (album) {
+        const releaseTerms = 'release:"' + album.replace(/["\\\\]/g, " ") +
+          '" AND artist:"' + artist.replace(/["\\\\]/g, " ") + '"';
+        const releaseSearchUrl = "https://musicbrainz.org/ws/2/release/?query=" +
+          encodeURIComponent(releaseTerms) + "&fmt=json&limit=5";
+        try {
+          const releaseSearchResponse = await requestMusicBrainz(releaseSearchUrl);
+          if (releaseSearchResponse.ok) {
+            const releaseSearchData = await releaseSearchResponse.json();
+            const knownReleaseIds = new Set(candidateReleases.map((r: any) => r.id));
+            for (const release of releaseSearchData.releases || []) {
+              if (release.id && !knownReleaseIds.has(release.id)) {
+                candidateReleases.push(release);
+                knownReleaseIds.add(release.id);
+              }
+            }
+          } else {
+            console.warn("MusicBrainz album release search skipped:", releaseSearchResponse.status);
+          }
+        } catch (error) {
+          console.warn("MusicBrainz album release search failed; continuing:", error);
+        }
+      }
+
+      candidateReleases.sort((a: any, b: any) => {
+        const albumNeedle = normalizeCreditText(album);
+        if (!albumNeedle) return 0;
+        const aTitle = normalizeCreditText(a.title || "");
+        const bTitle = normalizeCreditText(b.title || "");
+        const aMatch = aTitle.includes(albumNeedle) || albumNeedle.includes(aTitle);
+        const bMatch = bTitle.includes(albumNeedle) || albumNeedle.includes(bTitle);
+        return Number(bMatch) - Number(aMatch);
+      });
+      candidateReleases.splice(12);
       for (const releaseSummary of candidateReleases) {
         if (!releaseSummary.id) continue;
         const releaseUrl = "https://musicbrainz.org/ws/2/release/" +
