@@ -138,7 +138,20 @@ Deno.serve(async (req) => {
 
       // MusicBrainz sometimes exposes useful recording/work relationships only
       // when the recording is expanded through one of its releases.
-      const candidateReleases = (detail.releases || []).slice(0, 3);
+      const normalizeCreditText = (value: string) =>
+        value.toLowerCase().normalize("NFKD").replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
+      const normalizedSongTitle = normalizeCreditText(title);
+      const candidateReleases = [...(detail.releases || [])]
+        .sort((a: any, b: any) => {
+          const albumNeedle = normalizeCreditText(album);
+          if (!albumNeedle) return 0;
+          const aTitle = normalizeCreditText(a.title || "");
+          const bTitle = normalizeCreditText(b.title || "");
+          const aMatch = aTitle.includes(albumNeedle) || albumNeedle.includes(aTitle);
+          const bMatch = bTitle.includes(albumNeedle) || albumNeedle.includes(bTitle);
+          return Number(bMatch) - Number(aMatch);
+        })
+        .slice(0, 8);
       for (const releaseSummary of candidateReleases) {
         if (!releaseSummary.id) continue;
         const releaseUrl = "https://musicbrainz.org/ws/2/release/" +
@@ -157,7 +170,21 @@ Deno.serve(async (req) => {
           for (const medium of releaseDetail.media || []) {
             for (const track of medium.tracks || []) {
               const trackRecording = track.recording || {};
-              if (trackRecording.id === match.id) {
+              const trackTitle = track.title || trackRecording.title || "";
+              const sameRecording = trackRecording.id === match.id;
+              const sameExactTitle = normalizeCreditText(trackTitle) === normalizedSongTitle;
+              const trackArtistCredit = (track["artist-credit"] || trackRecording["artist-credit"] || [])
+                .map((x: any) => x.name || x.artist?.name || "")
+                .filter(Boolean)
+                .join(" ");
+              const normalizedTrackArtist = normalizeCreditText(trackArtistCredit);
+              const normalizedRequestedArtist = normalizeCreditText(artist);
+              const artistMatches = !normalizedTrackArtist ||
+                normalizedTrackArtist.includes(normalizedRequestedArtist) ||
+                normalizedRequestedArtist.includes(normalizedTrackArtist);
+              // Some MusicBrainz releases link the same titled track to a different
+              // recording MBID. Fall back to exact title + compatible artist credit.
+              if (sameRecording || (sameExactTitle && artistMatches)) {
                 collectRelations(trackRecording.relations || []);
                 collectRelations(track.relations || []);
               }
