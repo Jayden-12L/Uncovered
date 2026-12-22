@@ -121,6 +121,7 @@ Deno.serve(async (req) => {
       const detail = await detailResponse.json();
       const creditTypes = ["composer", "lyricist", "writer", "producer", "engineer", "arranger"];
       const credits: { type: string; name: string }[] = [];
+      const workIds = new Set<string>();
       const addCredit = (type: string, name: string) => {
         if (name && creditTypes.some((t) => type.toLowerCase().includes(t))) {
           credits.push({ type, name });
@@ -128,7 +129,10 @@ Deno.serve(async (req) => {
       };
       const collectRelations = (relations: any[]) => {
         for (const rel of relations || []) {
-          addCredit(rel.type || "", rel.artist?.name || rel.label?.name || rel.work?.title || "");
+          addCredit(rel.type || "", rel.artist?.name || rel.label?.name || "");
+          // MusicBrainz often returns the linked work's MBID but not its artist
+          // relationships. Fetch each work directly below to retrieve writers.
+          if (rel.work?.id) workIds.add(rel.work.id);
           if (rel.work?.relations) collectRelations(rel.work.relations);
         }
       };
@@ -225,6 +229,24 @@ Deno.serve(async (req) => {
           console.warn("MusicBrainz release lookup failed; continuing:", error);
         }
       }
+      // Work-level songwriter credits are returned by a separate Work lookup.
+      // MusicBrainz docs specify inc=artist-rels for writers on a work.
+      for (const workId of workIds) {
+        try {
+          const workUrl = "https://musicbrainz.org/ws/2/work/" +
+            encodeURIComponent(workId) + "?inc=artist-rels&fmt=json";
+          const workResponse = await requestMusicBrainz(workUrl);
+          if (!workResponse.ok) {
+            console.warn("MusicBrainz work lookup skipped:", workResponse.status, workId);
+            continue;
+          }
+          const workDetail = await workResponse.json();
+          collectRelations(workDetail.relations || []);
+        } catch (error) {
+          console.warn("MusicBrainz work lookup failed; continuing:", workId, error);
+        }
+      }
+
       const unique = [...new Map(credits.map((x) => [(x.type + "|" + x.name).toLowerCase(), x])).values()];
       const artistCredit = (detail["artist-credit"] || []).map((x: any) => x.name || x.artist?.name).filter(Boolean).join(", ");
       const release = (detail.releases || [])[0]?.title || "";
