@@ -24,6 +24,7 @@ async function sha256(value: string) {
 
 // Serialize MusicBrainz calls inside each warm function instance.
 let musicBrainzQueue: Promise<unknown> = Promise.resolve();
+let lastMusicBrainzRequestAt = 0;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -50,7 +51,7 @@ Deno.serve(async (req) => {
       };
       const cacheKey = await sha256((title + "|" + artist).toLowerCase());
       const cacheUrl = supabaseUrl && serviceRoleKey
-        ? supabaseUrl.replace(/\\/$/, "") + "/rest/v1/musicbrainz_credit_cache?cache_key=eq." + cacheKey + "&select=payload,expires_at&limit=1"
+        ? supabaseUrl.replace(/\/$/, "") + "/rest/v1/musicbrainz_credit_cache?cache_key=eq." + cacheKey + "&select=payload,expires_at&limit=1"
         : "";
       // A successful lookup is cached in Supabase so repeat searches do not hit MusicBrainz.
       if (cacheUrl) {
@@ -83,6 +84,9 @@ Deno.serve(async (req) => {
       const requestMusicBrainz = async (url: string) => {
         const task = musicBrainzQueue.then(async () => {
           for (let attempt = 0; attempt < 4; attempt++) {
+            const spacing = Math.max(0, 1100 - (Date.now() - lastMusicBrainzRequestAt));
+            if (spacing) await sleep(spacing);
+            lastMusicBrainzRequestAt = Date.now();
             const response = await fetch(url, { headers });
             if (response.ok) return response;
             const retryable = [429, 500, 502, 503, 504].includes(response.status);
@@ -129,10 +133,10 @@ Deno.serve(async (req) => {
       const artistCredit = (detail["artist-credit"] || []).map((x: any) => x.name || x.artist?.name).filter(Boolean).join(", ");
       const release = (detail.releases || [])[0]?.title || "";
       const result = { credits: unique, artistCredit: artistCredit || artist, release, recordingUrl: "https://musicbrainz.org/recording/" + match.id };
-      // Cache positive results for 30 days; cache empty relationship results for 6 hours.
+      // Cache positive results for 30 days to avoid repeat API calls.
       if (cacheUrl && unique.length) {
         try {
-          await fetch(supabaseUrl!.replace(/\\/$/, "") + "/rest/v1/musicbrainz_credit_cache", {
+          await fetch(supabaseUrl!.replace(/\/$/, "") + "/rest/v1/musicbrainz_credit_cache", {
             method: "POST",
             headers: { apikey: serviceRoleKey!, Authorization: "Bearer " + serviceRoleKey!, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
             body: JSON.stringify({ cache_key: cacheKey, payload: result, expires_at: new Date(Date.now() + 30 * 86400000).toISOString() }),
