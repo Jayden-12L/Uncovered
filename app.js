@@ -77,7 +77,7 @@ async function generateDeepDive(song){
   const root=$('#ai-analysis');
   if(!SUPABASE_URL||!SUPABASE_ANON_KEY){
     status.textContent='The AI engine is built, but it needs your Supabase project URL and public anon key to connect.';
-    root.innerHTML='<p>Once connected, Uncovered will research the song, analyze its themes, and attach source links. Your OpenAI secret will stay on the server.</p>';
+    root.innerHTML='<p>Once connected, Uncovered will research the song, analyze its themes, and attach source links. Your Groq API key stays on the server.</p>';
     return;
   }
   status.textContent='Researching the song and building your deep dive…';
