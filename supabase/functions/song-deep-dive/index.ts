@@ -119,16 +119,58 @@ Deno.serve(async (req) => {
         return json({ error: "MusicBrainz credit details failed (HTTP " + detailResponse.status + "). Please try again shortly." }, 502);
       }
       const detail = await detailResponse.json();
-      const relations = detail.relations || [];
       const creditTypes = ["composer", "lyricist", "writer", "producer", "engineer", "arranger"];
       const credits: { type: string; name: string }[] = [];
       const addCredit = (type: string, name: string) => {
-        if (name && creditTypes.some((t) => type.toLowerCase().includes(t))) credits.push({ type, name });
+        if (name && creditTypes.some((t) => type.toLowerCase().includes(t))) {
+          credits.push({ type, name });
+        }
       };
-      relations.forEach((rel: any) => {
-        addCredit(rel.type || "", rel.artist?.name || rel.label?.name || rel.work?.title || "");
-        (rel.work?.relations || []).forEach((wr: any) => addCredit(wr.type || "", wr.artist?.name || wr.label?.name || ""));
-      });
+      const collectRelations = (relations: any[]) => {
+        for (const rel of relations || []) {
+          addCredit(rel.type || "", rel.artist?.name || rel.label?.name || rel.work?.title || "");
+          if (rel.work?.relations) collectRelations(rel.work.relations);
+        }
+      };
+
+      // First use relationships attached directly to the recording.
+      collectRelations(detail.relations || []);
+
+      // MusicBrainz sometimes exposes useful recording/work relationships only
+      // when the recording is expanded through one of its releases.
+      const candidateReleases = (detail.releases || []).slice(0, 3);
+      for (const releaseSummary of candidateReleases) {
+        if (!releaseSummary.id) continue;
+        const releaseUrl = "https://musicbrainz.org/ws/2/release/" +
+          encodeURIComponent(releaseSummary.id) +
+          "?inc=recordings+artist-credits+recording-level-rels+work-level-rels+artist-rels+label-rels&fmt=json";
+        try {
+          const releaseResponse = await requestMusicBrainz(releaseUrl);
+          if (!releaseResponse.ok) {
+            console.warn("MusicBrainz release lookup skipped:", releaseResponse.status);
+            continue;
+          }
+          const releaseDetail = await releaseResponse.json();
+
+          // Only collect recording relationships from the exact matched recording,
+          // not credits belonging to unrelated tracks on the same album.
+          for (const medium of releaseDetail.media || []) {
+            for (const track of medium.tracks || []) {
+              const trackRecording = track.recording || {};
+              if (trackRecording.id === match.id) {
+                collectRelations(trackRecording.relations || []);
+                collectRelations(track.relations || []);
+              }
+            }
+          }
+
+          // Release-level relationships can include production/engineering credits
+          // for the release itself. They are retained with their MusicBrainz relation type.
+          collectRelations(releaseDetail.relations || []);
+        } catch (error) {
+          console.warn("MusicBrainz release lookup failed; continuing:", error);
+        }
+      }
       const unique = [...new Map(credits.map((x) => [(x.type + "|" + x.name).toLowerCase(), x])).values()];
       const artistCredit = (detail["artist-credit"] || []).map((x: any) => x.name || x.artist?.name).filter(Boolean).join(", ");
       const release = (detail.releases || [])[0]?.title || "";
