@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
       const searchResponse = await fetch(searchUrl, { headers });
       if (!searchResponse.ok) {
         console.error("MusicBrainz search failed:", searchResponse.status);
-        return json({ error: "MusicBrainz is temporarily unavailable. Please try again shortly." }, 502);
+        return json({ error: "MusicBrainz recording search failed (HTTP " + searchResponse.status + "). Please try again shortly." }, 502);
       }
       const searchData = await searchResponse.json();
       const match = (searchData.recordings || []).sort((a: any, b: any) => (b.score || 0) - (a.score || 0))[0];
