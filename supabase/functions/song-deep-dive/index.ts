@@ -139,7 +139,7 @@ Deno.serve(async (req) => {
       // MusicBrainz sometimes exposes useful recording/work relationships only
       // when the recording is expanded through one of its releases.
       const normalizeCreditText = (value: string) =>
-        value.toLowerCase().normalize("NFKD").replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
+        value.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
       const normalizedSongTitle = normalizeCreditText(title);
       const candidateReleases = [...(detail.releases || [])]
         .sort((a: any, b: any) => {
