@@ -21,7 +21,7 @@ async function loadCredits(song){
     const searchData=await searchResponse.json();
     const match=(searchData.recordings||[]).sort((a,b)=>(b.score||0)-(a.score||0))[0];
     if(!match||!match.id){box.innerHTML='<p>No matching MusicBrainz recording was found. Credits may be incomplete in the database.</p>';return}
-    const detailUrl='https://musicbrainz.org/ws/2/recording/'+match.id+'?inc=artist-credits+releases+work-rels+artist-rels&fmt=json';
+    const detailUrl='https://musicbrainz.org/ws/2/recording/'+match.id+'?inc=artist-credits+releases+work-level-rels+artist-rels&fmt=json';
     const detailResponse=await fetch(detailUrl,{headers:{'Accept':'application/json'}});
     if(!detailResponse.ok)throw new Error('Credit details unavailable');
     const detail=await detailResponse.json();
