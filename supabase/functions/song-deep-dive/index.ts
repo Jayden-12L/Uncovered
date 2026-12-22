@@ -1,7 +1,10 @@
 // Uncovered song deep-dive engine
-// Set GROQ_API_KEY in Supabase Edge Function secrets. Never put it in the website.
+// Required Supabase Edge Function secrets:
+// GROQ_API_KEY, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+// Never put these secrets in the website or public GitHub frontend.
+
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": "https://jayden-12l.github.io",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
@@ -12,12 +15,22 @@ const json = (body: unknown, status = 200) =>
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 
+async function sha256(value: string) {
+  const bytes = new TextEncoder().encode(value);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Use POST." }, 405);
 
   const apiKey = Deno.env.get("GROQ_API_KEY");
-  if (!apiKey) return json({ error: "The AI engine is not configured yet. Add the OpenAI secret in Supabase." }, 503);
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!apiKey || !supabaseUrl || !serviceRoleKey) {
+    return json({ error: "The AI engine is not fully configured. Check the Supabase function secrets." }, 503);
+  }
 
   try {
     const body = await req.json();
@@ -27,6 +40,27 @@ Deno.serve(async (req) => {
     const year = String(body.year || "").trim().slice(0, 12);
     const genre = String(body.genre || "").trim().slice(0, 100);
     if (!title || !artist) return json({ error: "A song title and artist are required." }, 400);
+
+    // Use a hashed client IP so the rate-limit table does not store raw IP addresses.
+    const forwardedFor = req.headers.get("x-forwarded-for") || "";
+    const clientIp = req.headers.get("cf-connecting-ip") || forwardedFor.split(",")[0].trim() || "unknown";
+    const ipHash = await sha256(clientIp + (Deno.env.get("RATE_LIMIT_SALT") || serviceRoleKey));
+    const limitResponse = await fetch(supabaseUrl.replace(/\/$/, "") + "/rest/v1/rpc/consume_deep_dive_slot", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": serviceRoleKey,
+        "Authorization": "Bearer " + serviceRoleKey,
+      },
+      body: JSON.stringify({ p_ip_hash: ipHash, p_limit: 8, p_window_minutes: 60 }),
+    });
+    if (!limitResponse.ok) {
+      console.error("Rate-limit check failed:", limitResponse.status);
+      return json({ error: "The service is temporarily unavailable. Please try again later." }, 503);
+    }
+    if (await limitResponse.json() !== true) {
+      return json({ error: "You've reached the temporary deep-dive limit. Please try again in an hour." }, 429);
+    }
 
     const prompt = `Create a thoughtful, accurate music deep-dive for this song:
 Title: ${title}
@@ -42,7 +76,7 @@ Return ONLY valid JSON with these keys:
  "overview": "2-3 sentence introduction",
  "background": "What is documented about the song's creation, context, or inspiration. If no reliable information is found, say so plainly. Never invent artist intentions.",
  "themes": [{"name":"theme","analysis":"original analysis in your own words"}],
- "close_reading": "Discuss imagery, narrative, structure, and lyrical ideas at a high level. Do NOT quote or reproduce lyrics. Do not imply access to full lyrics if not verified.",
+ "close_reading": "Discuss imagery, narrative, structure, and lyrical ideas at a high level. Do NOT quote or reproduce lyrics.",
  "interpretations": [{"reading":"possible interpretation","reasoning":"why this reading is plausible"}],
  "content_guide": ["brief, neutral advisories only when supported by sources or clearly apparent in the work; otherwise say no reliable advisory found"],
  "confidence_notes": "Explain what is confirmed versus interpretive, and note important information that could not be verified."
@@ -64,12 +98,13 @@ Rules:
         model: "openai/gpt-oss-20b",
         tools: [{ type: "browser_search" }],
         tool_choice: "required",
+        reasoning: { effort: "low" },
         input: prompt,
       }),
     });
     const result = await upstream.json();
     if (!upstream.ok) {
-      console.error("OpenAI request failed:", result?.error?.message || upstream.status);
+      console.error("Groq request failed:", result?.error?.message || upstream.status);
       return json({ error: "The research service couldn't complete this request. Please try again later." }, 502);
     }
 
