@@ -52,9 +52,11 @@ function openSong(song){state.current=song;state.previousPage=document.querySele
 <div class="analysis-placeholder ai-analysis-card"><div class="ai-heading"><div><div class="eyebrow">THE UNCOVERED DEEP DIVE</div><h3>Let's look beneath the surface.</h3></div><span class="ai-mark">✳</span></div><p id="ai-status">Researching this song and gathering sources. This can take a little while.</p><div id="ai-analysis"></div></div></div>
 <aside class="detail-sidebar"><h3>At a glance</h3><div class="meta-row"><span>Artist</span><strong>${esc(song.artistName)}</strong></div><div class="meta-row"><span>Album</span><strong>${esc(song.collectionName||'Single')}</strong></div><div class="meta-row"><span>Released</span><strong>${year}</strong></div><div class="meta-row"><span>Track length</span><strong>${duration}</strong></div><div class="meta-row"><span>Genre</span><strong>${esc(song.primaryGenreName||'Not listed')}</strong></div><div class="meta-row"><span>Label</span><strong>${esc(song.recordLabel||'Not listed')}</strong></div></aside></div>`;
 $('#save-song').addEventListener('click',()=>toggleSave(song));$('#search-artist').addEventListener('click',()=>{showPage('home');$('#search-input').value=song.artistName;search(song.artistName)});loadCredits(song);generateDeepDive(song)}
-function toggleSave(song){const i=state.saved.findIndex(x=>x.trackId===song.trackId);if(i>=0){state.saved.splice(i,1);toast('Removed from your saved songs')}else{state.saved.push(song);toast('Saved to your collection')}localStorage.setItem('uncovered-saved',JSON.stringify(state.saved));
+function toggleSave(song){const i=state.saved.findIndex(x=>x.trackId===song.trackId);if(i>=0){state.saved.splice(i,1);toast('Removed from your saved songs')}else{state.saved.push(song);toast('Saved to your collection')}localStorage.setItem('uncovered-saved',JSON.stringify(state.saved));updateSavedCount();if(state.current?.trackId===song.trackId)$('#save-song').textContent=i>=0?'☆ Save song':'✓ Saved';if($('#saved-page').classList.contains('active-page'))renderSaved()}
+
 const SUPABASE_URL = window.UNCOVERED_CONFIG?.supabaseUrl || "";
 const SUPABASE_ANON_KEY = window.UNCOVERED_CONFIG?.supabaseAnonKey || "";
+
 function renderDeepDive(data){
   const a=data.analysis||{};
   const root=$('#ai-analysis');
@@ -98,7 +100,6 @@ async function generateDeepDive(song){
     $('#retry-deep-dive')?.addEventListener('click',()=>generateDeepDive(song));
   }
 }
-updateSavedCount();if(state.current?.trackId===song.trackId)$('#save-song').textContent=i>=0?'☆ Save song':'✓ Saved';if($('#saved-page').classList.contains('active-page'))renderSaved()}
 function renderSaved(){const grid=$('#saved-grid');$('#saved-empty').style.display=state.saved.length?'none':'block';grid.style.display=state.saved.length?'grid':'none';renderResults(state.saved,'#saved-grid')}
 $('#search-form').addEventListener('submit',e=>{e.preventDefault();const term=$('#search-input').value.trim();if(term)search(term)});
 $('#clear-search').addEventListener('click',()=>{$('#search-section').classList.add('hidden');$('#search-input').value=''});
