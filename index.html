@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f7f8f5" />
+  <meta name="description" content="Every song has a story. Discover the meaning, history, and stories behind the music." />
+  <title>Uncovered — Every song has a story</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Uncovered home"><span class="brand-mark">u.</span><span>uncovered</span></a>
+      <nav class="desktop-nav" aria-label="Main navigation">
+        <button class="nav-link active" data-page="home">Discover</button>
+        <button class="nav-link" data-page="explore">Explore</button>
+        <button class="nav-link" data-page="saved">Saved <span id="saved-count" class="saved-count">0</span></button>
+      </nav>
+      <button class="theme-toggle" id="theme-toggle" aria-label="Toggle dark mode" title="Toggle appearance">☾</button>
+    </header>
+
+    <main>
+      <section id="home-page" class="page active-page">
+        <section class="hero">
+          <div class="eyebrow"><span class="eyebrow-line"></span> MUSIC, UNDER THE SURFACE</div>
+          <h1>Every song<br>has a <em>story.</em></h1>
+          <p class="hero-copy">Go beyond the sound. Discover the meaning, memories, and moments hidden inside the music you love.</p>
+          <form id="search-form" class="search-box">
+            <span class="search-icon">⌕</span>
+            <input id="search-input" type="search" placeholder="Search a song, artist, or album..." autocomplete="off" />
+            <button type="submit">Discover <span>↗</span></button>
+          </form>
+          <p class="search-hint">Try a song title or the name of an artist</p>
+        </section>
+
+        <section id="search-section" class="content-section hidden">
+          <div class="section-heading"><div><div class="eyebrow">YOUR SEARCH</div><h2 id="search-heading">Results</h2></div><button id="clear-search" class="text-button">Clear ×</button></div>
+          <div id="search-status" class="status-line"></div>
+          <div id="results-grid" class="results-grid"></div>
+        </section>
+
+        <section class="content-section featured-section">
+          <div class="section-heading"><div><div class="eyebrow">A PLACE TO START</div><h2>Stories worth uncovering.</h2></div><span class="section-note">A few paths into the music</span></div>
+          <div class="editorial-grid">
+            <button class="editorial-card card-meaning" data-topic="hidden meanings"><span class="card-number">01 / INTERPRETATION</span><span class="card-symbol">✳</span><span class="card-title">Hidden<br>meanings</span><span class="card-bottom">What lies between the lines <b>↗</b></span></button>
+            <button class="editorial-card card-stories" data-topic="songwriter stories"><span class="card-number">02 / CREATION</span><span class="card-symbol">✎</span><span class="card-title">The story<br>behind it</span><span class="card-bottom">The people and moments behind a song <b>↗</b></span></button>
+            <button class="editorial-card card-history" data-topic="song histories"><span class="card-number">03 / HISTORY</span><span class="card-symbol">◷</span><span class="card-title">Songs<br>through time</span><span class="card-bottom">The world that shaped the music <b>↗</b></span></button>
+          </div>
+        </section>
+        <section class="quote-strip"><span class="quote-mark">“</span><p>Sometimes the most important part of a song is the part you never noticed.</p><span class="quote-credit">THE UNCOVERED APPROACH</span></section>
+      </section>
+
+      <section id="explore-page" class="page">
+        <div class="page-intro"><div class="eyebrow">FOLLOW A THREAD</div><h1>Explore the<br><em>meaning</em> of music.</h1><p>Start with a feeling, a story, or a question. Find the songs that have something to say.</p></div>
+        <div class="topic-grid">
+          <button class="topic-card" data-topic="love and relationships"><span>01</span><strong>Love & relationships</strong><small>Connection, heartbreak, and everything between.</small><b>↗</b></button>
+          <button class="topic-card" data-topic="identity and growing up"><span>02</span><strong>Identity & growing up</strong><small>Finding yourself and figuring out where you belong.</small><b>↗</b></button>
+          <button class="topic-card" data-topic="nostalgia and memory"><span>03</span><strong>Nostalgia & memory</strong><small>Looking back, holding on, and letting go.</small><b>↗</b></button>
+          <button class="topic-card" data-topic="hope and resilience"><span>04</span><strong>Hope & resilience</strong><small>Music about making it through.</small><b>↗</b></button>
+          <button class="topic-card" data-topic="hidden symbolism"><span>05</span><strong>Hidden symbolism</strong><small>Metaphors, imagery, and details you might miss.</small><b>↗</b></button>
+          <button class="topic-card" data-topic="songs inspired by real events"><span>06</span><strong>True stories</strong><small>The real events and experiences behind songs.</small><b>↗</b></button>
+        </div>
+        <p class="explore-note">Choose a theme to search for music connected to it.</p>
+      </section>
+
+      <section id="saved-page" class="page">
+        <div class="page-intro"><div class="eyebrow">YOUR COLLECTION</div><h1>Keep the songs<br>that <em>stay with you.</em></h1><p>Your saved discoveries, all in one place. Stored on this device.</p></div>
+        <div id="saved-grid" class="results-grid"></div>
+        <div id="saved-empty" class="empty-state"><span>☆</span><h2>Nothing saved. Yet.</h2><p>When a song catches your attention, save it here for later.</p><button class="outline-button" data-go="home">Find a song</button></div>
+      </section>
+
+      <section id="detail-page" class="page">
+        <button class="back-button" id="back-button">← Back to discoveries</button>
+        <div id="song-detail"></div>
+      </section>
+    </main>
+
+    <footer><a class="footer-brand" href="#">uncovered<span>.</span></a><span>Made for the curious listener.</span><span>Every song has a story.</span></footer>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>
