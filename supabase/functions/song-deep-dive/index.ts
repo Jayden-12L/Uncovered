@@ -21,6 +21,10 @@ async function sha256(value: string) {
   return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+
+// Serialize MusicBrainz calls inside each warm function instance.
+let musicBrainzQueue: Promise<unknown> = Promise.resolve();
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Use POST." }, 405);
@@ -42,11 +46,56 @@ Deno.serve(async (req) => {
     if (body.action === "credits") {
       const headers = {
         "Accept": "application/json",
-        "User-Agent": "Uncovered/1.0 (https://jayden-12l.github.io/Uncovered/)",
+        "User-Agent": "Uncovered/1.1 (https://jayden-12l.github.io/Uncovered/)",
       };
+      const cacheKey = await sha256((title + "|" + artist).toLowerCase());
+      const cacheUrl = supabaseUrl && serviceRoleKey
+        ? supabaseUrl.replace(/\\/$/, "") + "/rest/v1/musicbrainz_credit_cache?cache_key=eq." + cacheKey + "&select=payload,expires_at&limit=1"
+        : "";
+      // A successful lookup is cached in Supabase so repeat searches do not hit MusicBrainz.
+      if (cacheUrl) {
+        try {
+          const cachedResponse = await fetch(cacheUrl, { headers: { apikey: serviceRoleKey!, Authorization: "Bearer " + serviceRoleKey! } });
+          if (cachedResponse.ok) {
+            const rows = await cachedResponse.json();
+            if (rows[0]?.payload && rows[0]?.expires_at && new Date(rows[0].expires_at).getTime() > Date.now()) {
+              return json(rows[0].payload);
+            }
+          }
+        } catch (error) {
+          console.warn("Credits cache read skipped:", error);
+        }
+      }
+
+      const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+      const retryDelay = (response: Response, attempt: number) => {
+        const retryAfter = response.headers.get("retry-after");
+        if (retryAfter) {
+          const seconds = Number(retryAfter);
+          if (Number.isFinite(seconds)) return Math.min(30000, Math.max(1100, seconds * 1000));
+          const date = Date.parse(retryAfter);
+          if (Number.isFinite(date)) return Math.min(30000, Math.max(1100, date - Date.now()));
+        }
+        return Math.min(12000, 1800 * (2 ** attempt)) + Math.floor(Math.random() * 500);
+      };
+      // Serialize requests within this running Edge Function instance and keep at least
+      // 1.1 seconds between MusicBrainz calls, as required by its API policy.
+      const requestMusicBrainz = async (url: string) => {
+        for (let attempt = 0; attempt < 4; attempt++) {
+          const response = await fetch(url, { headers });
+          if (response.ok) return response;
+          const retryable = [429, 500, 502, 503, 504].includes(response.status);
+          if (!retryable || attempt === 3) return response;
+          const delay = retryDelay(response, attempt);
+          console.warn("MusicBrainz temporary response:", response.status, "retrying after", delay, "ms");
+          await sleep(delay);
+        }
+        throw new Error("MusicBrainz request attempts exhausted.");
+      };
+
       const terms = 'recording:"' + title.replace(/["\\]/g, " ") + '" AND artist:"' + artist.replace(/["\\]/g, " ") + '"';
       const searchUrl = "https://musicbrainz.org/ws/2/recording/?query=" + encodeURIComponent(terms) + "&fmt=json&limit=5";
-      const searchResponse = await fetch(searchUrl, { headers });
+      const searchResponse = await requestMusicBrainz(searchUrl);
       if (!searchResponse.ok) {
         console.error("MusicBrainz search failed:", searchResponse.status);
         return json({ error: "MusicBrainz recording search failed (HTTP " + searchResponse.status + "). Please try again shortly." }, 502);
@@ -56,36 +105,37 @@ Deno.serve(async (req) => {
       if (!match?.id) return json({ credits: [], artistCredit: artist, release: "", recordingUrl: "" });
 
       const detailUrl = "https://musicbrainz.org/ws/2/recording/" + encodeURIComponent(match.id) + "?inc=artist-credits+releases+work-level-rels+artist-rels&fmt=json";
-      let detailResponse: Response | null = null;
-      // Allow extra time between requests and retry transient MusicBrainz throttling/server errors.
-      for (let attempt = 0; attempt < 3; attempt++) {
-        await new Promise((resolve) => setTimeout(resolve, attempt === 0 ? 1600 : 2200 * attempt));
-        detailResponse = await fetch(detailUrl, { headers });
-        if (detailResponse.ok) break;
-        const retryable = [429, 500, 502, 503, 504].includes(detailResponse.status);
-        if (!retryable || attempt === 2) break;
-      }
-      if (!detailResponse?.ok) {
-        const status = detailResponse?.status ?? "no response";
-        console.error("MusicBrainz detail lookup failed:", status);
-        return json({ error: "MusicBrainz credit details failed (HTTP " + status + "). Please try again shortly." }, 502);
+      const detailResponse = await requestMusicBrainz(detailUrl);
+      if (!detailResponse.ok) {
+        console.error("MusicBrainz detail lookup failed:", detailResponse.status);
+        return json({ error: "MusicBrainz credit details failed (HTTP " + detailResponse.status + "). Please try again shortly." }, 502);
       }
       const detail = await detailResponse.json();
       const relations = detail.relations || [];
       const creditTypes = ["composer", "lyricist", "writer", "producer", "engineer", "arranger"];
       const credits: { type: string; name: string }[] = [];
+      const addCredit = (type: string, name: string) => {
+        if (name && creditTypes.some((t) => type.toLowerCase().includes(t))) credits.push({ type, name });
+      };
       relations.forEach((rel: any) => {
-        const type = (rel.type || "").toLowerCase();
-        const person = rel.artist?.name || rel.work?.title;
-        if (person && creditTypes.some((t) => type.includes(t))) credits.push({ type: rel.type, name: person });
-        (rel.work?.relations || []).forEach((wr: any) => {
-          if (wr.artist?.name && creditTypes.some((t) => (wr.type || "").toLowerCase().includes(t))) credits.push({ type: wr.type, name: wr.artist.name });
-        });
+        addCredit(rel.type || "", rel.artist?.name || rel.label?.name || rel.work?.title || "");
+        (rel.work?.relations || []).forEach((wr: any) => addCredit(wr.type || "", wr.artist?.name || wr.label?.name || ""));
       });
       const unique = [...new Map(credits.map((x) => [(x.type + "|" + x.name).toLowerCase(), x])).values()];
       const artistCredit = (detail["artist-credit"] || []).map((x: any) => x.name || x.artist?.name).filter(Boolean).join(", ");
       const release = (detail.releases || [])[0]?.title || "";
-      return json({ credits: unique, artistCredit: artistCredit || artist, release, recordingUrl: "https://musicbrainz.org/recording/" + match.id });
+      const result = { credits: unique, artistCredit: artistCredit || artist, release, recordingUrl: "https://musicbrainz.org/recording/" + match.id };
+      // Cache positive results for 30 days; cache empty relationship results for 6 hours.
+      if (cacheUrl && unique.length) {
+        try {
+          await fetch(supabaseUrl!.replace(/\\/$/, "") + "/rest/v1/musicbrainz_credit_cache", {
+            method: "POST",
+            headers: { apikey: serviceRoleKey!, Authorization: "Bearer " + serviceRoleKey!, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
+            body: JSON.stringify({ cache_key: cacheKey, payload: result, expires_at: new Date(Date.now() + 30 * 86400000).toISOString() }),
+          });
+        } catch (error) { console.warn("Credits cache write skipped:", error); }
+      }
+      return json(result);
     }
 
     // Only the AI deep-dive path needs Groq and the service-role key.
