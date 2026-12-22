@@ -81,16 +81,20 @@ Deno.serve(async (req) => {
       // Serialize requests within this running Edge Function instance and keep at least
       // 1.1 seconds between MusicBrainz calls, as required by its API policy.
       const requestMusicBrainz = async (url: string) => {
-        for (let attempt = 0; attempt < 4; attempt++) {
-          const response = await fetch(url, { headers });
-          if (response.ok) return response;
-          const retryable = [429, 500, 502, 503, 504].includes(response.status);
-          if (!retryable || attempt === 3) return response;
-          const delay = retryDelay(response, attempt);
-          console.warn("MusicBrainz temporary response:", response.status, "retrying after", delay, "ms");
-          await sleep(delay);
-        }
-        throw new Error("MusicBrainz request attempts exhausted.");
+        const task = musicBrainzQueue.then(async () => {
+          for (let attempt = 0; attempt < 4; attempt++) {
+            const response = await fetch(url, { headers });
+            if (response.ok) return response;
+            const retryable = [429, 500, 502, 503, 504].includes(response.status);
+            if (!retryable || attempt === 3) return response;
+            const delay = retryDelay(response, attempt);
+            console.warn("MusicBrainz temporary response:", response.status, "retrying after", delay, "ms");
+            await sleep(delay);
+          }
+          throw new Error("MusicBrainz request attempts exhausted.");
+        });
+        musicBrainzQueue = task.then(() => undefined, () => undefined);
+        return task;
       };
 
       const terms = 'recording:"' + title.replace(/["\\]/g, " ") + '" AND artist:"' + artist.replace(/["\\]/g, " ") + '"';
