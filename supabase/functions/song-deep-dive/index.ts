@@ -108,7 +108,12 @@ Rules:
       return json({ error: "The research service couldn't complete this request. Please try again later." }, 502);
     }
 
-    const textOutput = result.output_text || "";
+    const textOutput = result.output_text || (result.output || [])
+      .filter((item: any) => item.type === "message")
+      .flatMap((item: any) => item.content || [])
+      .filter((part: any) => part.type === "output_text" || part.type === "text")
+      .map((part: any) => part.text || "")
+      .join("\n");
     const annotations = [];
     for (const item of (result.output || [])) {
       if (item.type !== "message") continue;
@@ -121,11 +126,42 @@ Rules:
       }
     }
     let analysis;
-    try {
-      const cleaned = textOutput.replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "");
-      analysis = JSON.parse(cleaned);
-    } catch {
-      analysis = { overview: textOutput, background: "", themes: [], close_reading: "", interpretations: [], content_guide: [], confidence_notes: "The response could not be formatted into sections." };
+    const candidates = [
+      textOutput.replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "").trim(),
+    ];
+    // Some model responses include a short preface or trailing note around the JSON.
+    // Try each balanced object rather than treating the whole response as JSON.
+    for (const candidate of candidates) {
+      try { analysis = JSON.parse(candidate); break; } catch { /* try extracting an object below */ }
+    }
+    if (!analysis) {
+      for (let start = textOutput.indexOf("{"); start !== -1 && !analysis; start = textOutput.indexOf("{", start + 1)) {
+        let depth = 0;
+        let inString = false;
+        let escaped = false;
+        for (let i = start; i < textOutput.length; i++) {
+          const ch = textOutput[i];
+          if (inString) {
+            if (escaped) escaped = false;
+            else if (ch === "\\\\") escaped = true;
+            else if (ch === '"') inString = false;
+          } else {
+            if (ch === '"') inString = true;
+            else if (ch === "{") depth++;
+            else if (ch === "}" && --depth === 0) {
+              try {
+                const parsed = JSON.parse(textOutput.slice(start, i + 1));
+                if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) analysis = parsed;
+              } catch { /* continue searching */ }
+              break;
+            }
+          }
+        }
+      }
+    }
+    if (!analysis || typeof analysis !== "object") {
+      console.error("Could not parse structured deep-dive output:", textOutput.slice(0, 1200));
+      return json({ error: "The research service returned an unexpected format. Please try again." }, 502);
     }
     const sources = [...new Map(annotations.map((s) => [s.url, s])).values()];
     return json({ analysis, sources, generatedAt: new Date().toISOString() });
