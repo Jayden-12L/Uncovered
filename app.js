@@ -13,34 +13,20 @@ async function loadCredits(song){
   const box=$('#credits-content');
   if(!box)return;
   box.innerHTML='<p class="data-loading">Looking up verified recording credits…</p>';
-  const terms='recording:"'+song.trackName.replace(/["\\\\]/g,' ')+'" AND artist:"'+song.artistName.replace(/["\\\\]/g,' ')+'"';
   try{
-    const searchUrl='https://musicbrainz.org/ws/2/recording/?query='+encodeURIComponent(terms)+'&fmt=json&limit=5';
-    const searchResponse=await fetch(searchUrl,{headers:{'Accept':'application/json'}});
-    if(!searchResponse.ok)throw new Error('MusicBrainz search unavailable');
-    const searchData=await searchResponse.json();
-    const match=(searchData.recordings||[]).sort((a,b)=>(b.score||0)-(a.score||0))[0];
-    if(!match||!match.id){box.innerHTML='<p>No matching MusicBrainz recording was found. Credits may be incomplete in the database.</p>';return}
-    const detailUrl='https://musicbrainz.org/ws/2/recording/'+match.id+'?inc=artist-credits+releases+work-level-rels+artist-rels&fmt=json';
-    const detailResponse=await fetch(detailUrl,{headers:{'Accept':'application/json'}});
-    if(!detailResponse.ok)throw new Error('Credit details unavailable');
-    const detail=await detailResponse.json();
-    const relations=detail.relations||[];
-    const creditTypes=['composer','lyricist','writer','producer','engineer','arranger'];
-    const credits=[];
-    relations.forEach(rel=>{
-      const type=(rel.type||'').toLowerCase();
-      const person=rel.artist?.name||rel.work?.title;
-      if(person&&creditTypes.some(t=>type.includes(t)))credits.push({type:rel.type,name:person});
-      (rel.work?.relations||[]).forEach(wr=>{
-        if(wr.artist?.name&&creditTypes.some(t=>(wr.type||'').toLowerCase().includes(t)))credits.push({type:wr.type,name:wr.artist.name});
-      });
+    const response=await fetch(SUPABASE_URL.replace(/\/$/,'')+'/functions/v1/song-deep-dive',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+SUPABASE_ANON_KEY},
+      body:JSON.stringify({action:'credits',title:song.trackName,artist:song.artistName})
     });
-    const unique=[...new Map(credits.map(x=>[(x.type+'|'+x.name).toLowerCase(),x])).values()];
-    const artistCredit=(detail['artist-credit']||[]).map(x=>x.name||x.artist?.name).filter(Boolean).join(', ');
-    const release=(detail.releases||[])[0];
-    const html=unique.length?'<div class="credit-list">'+unique.map(x=>'<div class="credit-item"><span>'+esc(x.type)+'</span><strong>'+esc(x.name)+'</strong></div>').join('')+'</div>':'<p>MusicBrainz has a recording match, but no songwriter or production relationships are listed for it yet.</p>';
-    box.innerHTML=html+'<p class="data-source">Recording match: '+esc(artistCredit||song.artistName)+(release?' · '+esc(release.title):'')+' · <a href="https://musicbrainz.org/recording/'+encodeURIComponent(match.id)+'" target="_blank" rel="noopener">View MusicBrainz record ↗</a></p>';
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||'Credits are temporarily unavailable.');
+    if(!data.credits?.length){
+      box.innerHTML='<p>MusicBrainz has a recording match, but no songwriter or production relationships are listed for it yet.</p>';
+      return;
+    }
+    const html='<div class="credit-list">'+data.credits.map(x=>'<div class="credit-item"><span>'+esc(x.type)+'</span><strong>'+esc(x.name)+'</strong></div>').join('')+'</div>';
+    box.innerHTML=html+'<p class="data-source">Recording match: '+esc(data.artistCredit||song.artistName)+(data.release?' · '+esc(data.release):'')+' · <a href="'+esc(data.recordingUrl)+'" target="_blank" rel="noopener">View MusicBrainz record ↗</a></p>';
   }catch(error){
     box.innerHTML='<p>Credits could not be loaded right now. You can still <a href="https://musicbrainz.org/search?query='+encodeURIComponent(song.trackName+' '+song.artistName)+'&type=recording" target="_blank" rel="noopener">search MusicBrainz ↗</a>.</p>';
   }
