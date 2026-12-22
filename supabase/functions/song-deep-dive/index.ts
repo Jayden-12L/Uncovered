@@ -28,10 +28,6 @@ Deno.serve(async (req) => {
   const apiKey = Deno.env.get("GROQ_API_KEY");
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!apiKey || !supabaseUrl || !serviceRoleKey) {
-    return json({ error: "The AI engine is not fully configured. Check the Supabase function secrets." }, 503);
-  }
-
   try {
     const body = await req.json();
     const title = String(body.title || "").trim().slice(0, 180);
@@ -82,6 +78,12 @@ Deno.serve(async (req) => {
       const artistCredit = (detail["artist-credit"] || []).map((x: any) => x.name || x.artist?.name).filter(Boolean).join(", ");
       const release = (detail.releases || [])[0]?.title || "";
       return json({ credits: unique, artistCredit: artistCredit || artist, release, recordingUrl: "https://musicbrainz.org/recording/" + match.id });
+    }
+
+    // Only the AI deep-dive path needs Groq and the service-role key.
+    // Keep the MusicBrainz credits path independent of AI/rate-limit secrets.
+    if (!apiKey || !supabaseUrl || !serviceRoleKey) {
+      return json({ error: "The AI engine is not fully configured. Check the Supabase function secrets." }, 503);
     }
 
     // Use a hashed client IP so the rate-limit table does not store raw IP addresses.
