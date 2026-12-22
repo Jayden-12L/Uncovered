@@ -55,12 +55,20 @@ Deno.serve(async (req) => {
       const match = (searchData.recordings || []).sort((a: any, b: any) => (b.score || 0) - (a.score || 0))[0];
       if (!match?.id) return json({ credits: [], artistCredit: artist, release: "", recordingUrl: "" });
 
-      await new Promise((resolve) => setTimeout(resolve, 1100));
       const detailUrl = "https://musicbrainz.org/ws/2/recording/" + encodeURIComponent(match.id) + "?inc=artist-credits+releases+work-level-rels+artist-rels&fmt=json";
-      const detailResponse = await fetch(detailUrl, { headers });
-      if (!detailResponse.ok) {
-        console.error("MusicBrainz detail lookup failed:", detailResponse.status);
-        return json({ error: "Credit details are temporarily unavailable. Please try again shortly." }, 502);
+      let detailResponse: Response | null = null;
+      // Allow extra time between requests and retry transient MusicBrainz throttling/server errors.
+      for (let attempt = 0; attempt < 3; attempt++) {
+        await new Promise((resolve) => setTimeout(resolve, attempt === 0 ? 1600 : 2200 * attempt));
+        detailResponse = await fetch(detailUrl, { headers });
+        if (detailResponse.ok) break;
+        const retryable = [429, 500, 502, 503, 504].includes(detailResponse.status);
+        if (!retryable || attempt === 2) break;
+      }
+      if (!detailResponse?.ok) {
+        const status = detailResponse?.status ?? "no response";
+        console.error("MusicBrainz detail lookup failed:", status);
+        return json({ error: "MusicBrainz credit details failed (HTTP " + status + "). Please try again shortly." }, 502);
       }
       const detail = await detailResponse.json();
       const relations = detail.relations || [];
