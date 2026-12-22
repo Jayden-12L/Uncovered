@@ -41,6 +41,49 @@ Deno.serve(async (req) => {
     const genre = String(body.genre || "").trim().slice(0, 100);
     if (!title || !artist) return json({ error: "A song title and artist are required." }, 400);
 
+    // Credits are fetched server-side so MusicBrainz receives an identifiable User-Agent
+    // and requests are spaced to respect its one-request-per-second limit.
+    if (body.action === "credits") {
+      const headers = {
+        "Accept": "application/json",
+        "User-Agent": "Uncovered/1.0 (https://jayden-12l.github.io/Uncovered/)",
+      };
+      const terms = 'recording:"' + title.replace(/["\\]/g, " ") + '" AND artist:"' + artist.replace(/["\\]/g, " ") + '"';
+      const searchUrl = "https://musicbrainz.org/ws/2/recording/?query=" + encodeURIComponent(terms) + "&fmt=json&limit=5";
+      const searchResponse = await fetch(searchUrl, { headers });
+      if (!searchResponse.ok) {
+        console.error("MusicBrainz search failed:", searchResponse.status);
+        return json({ error: "MusicBrainz is temporarily unavailable. Please try again shortly." }, 502);
+      }
+      const searchData = await searchResponse.json();
+      const match = (searchData.recordings || []).sort((a: any, b: any) => (b.score || 0) - (a.score || 0))[0];
+      if (!match?.id) return json({ credits: [], artistCredit: artist, release: "", recordingUrl: "" });
+
+      await new Promise((resolve) => setTimeout(resolve, 1100));
+      const detailUrl = "https://musicbrainz.org/ws/2/recording/" + encodeURIComponent(match.id) + "?inc=artist-credits+releases+work-level-rels+artist-rels&fmt=json";
+      const detailResponse = await fetch(detailUrl, { headers });
+      if (!detailResponse.ok) {
+        console.error("MusicBrainz detail lookup failed:", detailResponse.status);
+        return json({ error: "Credit details are temporarily unavailable. Please try again shortly." }, 502);
+      }
+      const detail = await detailResponse.json();
+      const relations = detail.relations || [];
+      const creditTypes = ["composer", "lyricist", "writer", "producer", "engineer", "arranger"];
+      const credits: { type: string; name: string }[] = [];
+      relations.forEach((rel: any) => {
+        const type = (rel.type || "").toLowerCase();
+        const person = rel.artist?.name || rel.work?.title;
+        if (person && creditTypes.some((t) => type.includes(t))) credits.push({ type: rel.type, name: person });
+        (rel.work?.relations || []).forEach((wr: any) => {
+          if (wr.artist?.name && creditTypes.some((t) => (wr.type || "").toLowerCase().includes(t))) credits.push({ type: wr.type, name: wr.artist.name });
+        });
+      });
+      const unique = [...new Map(credits.map((x) => [(x.type + "|" + x.name).toLowerCase(), x])).values()];
+      const artistCredit = (detail["artist-credit"] || []).map((x: any) => x.name || x.artist?.name).filter(Boolean).join(", ");
+      const release = (detail.releases || [])[0]?.title || "";
+      return json({ credits: unique, artistCredit: artistCredit || artist, release, recordingUrl: "https://musicbrainz.org/recording/" + match.id });
+    }
+
     // Use a hashed client IP so the rate-limit table does not store raw IP addresses.
     const forwardedFor = req.headers.get("x-forwarded-for") || "";
     const clientIp = req.headers.get("cf-connecting-ip") || forwardedFor.split(",")[0].trim() || "unknown";
