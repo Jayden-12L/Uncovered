@@ -307,6 +307,13 @@ Return ONLY valid JSON with these keys:
  "themes": [{"name":"specific theme","analysis":"thoughtful original analysis explaining how the song develops this theme"}],
  "close_reading": "A detailed, original close reading of the song’s lyrical ideas: imagery, metaphors, symbols, contrasts, narrative voice, emotional shifts, repetition, and structure. Explain how the parts connect. Never quote or reproduce lyrics.",
  "interpretations": [{"reading":"a distinct, thoughtful interpretation","reasoning":"specific clues in the song that support this reading, plus what remains uncertain"}],
+ "explicit_language": {
+   "level": "None, mild, moderate, or strong; use 'Unable to verify' if reliable evidence is insufficient",
+   "words": ["briefly list only profanity or vulgar terms you can confidently verify are actually used; otherwise return an empty array"],
+   "context": "Explain where the language functions in the song's tone or message without quoting any lyric; if uncertain, say so.",
+   "impact": "Explain whether the language adds emphasis, emotion, humor, realism, or another effect; avoid assuming intent.",
+   "clean_version": "Mention an officially documented clean/radio edit only when verified; otherwise say not verified."
+ },
  "content_guide": ["brief, neutral advisories only when supported by sources or clearly apparent in the work; otherwise say no reliable advisory found"],
  "confidence_notes": "Clearly separate documented facts from your interpretation. Explain what evidence supports the reading and what cannot be confirmed."
 }
@@ -320,6 +327,9 @@ Rules:
 - Never claim to know a songwriter's private intention unless a reliable source explicitly documents what they said.
 - Do not invent interviews, quotes, credits, dates, or events. Cite sources for factual background and distinguish sourced facts from analysis.
 - If sources disagree, mention the uncertainty.
+- For explicit_language, identify individual profanity/vulgar terms only when you can confidently verify they occur in this exact recording from reliable accessible evidence; never infer words from the artist, genre, title, or an explicit label. If you cannot verify the language, set level to "Unable to verify", words to [], and explain the limitation in context.
+- Do not quote lyric lines or provide surrounding lyric text. A short list of isolated profanity terms is allowed only when verified; keep the discussion neutral and non-graphic.
+- Do not claim a clean/radio edit exists unless you can verify it from a reliable source.
 - Do not include copyrighted lyrics or long quotations.
 - Keep the writing accessible, nuanced, and non-graphic.
 - Content guide is informational, not an official age rating.`;
