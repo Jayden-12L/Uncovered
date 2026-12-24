@@ -32,6 +32,16 @@ function renderDeepDive(data){
   html+=section('Themes worth exploring',list(a.themes,x=>'<article><strong>'+esc(x.name||'Theme')+'</strong>'+paragraph(x.analysis)+'</article>'));
   html+=section('A closer reading',paragraph(a.close_reading));
   html+=section('Possible interpretations',list(a.interpretations,x=>'<article><strong>'+esc(x.reading||'Interpretation')+'</strong>'+paragraph(x.reasoning)+'</article>'));
+  const cleanliness=a.cleanliness_rating||{};
+  const cleanlinessParts=[];
+  if(Number.isFinite(Number(cleanliness.score)) && Number(cleanliness.score)>=1 && Number(cleanliness.score)<=5){
+    const score=Math.round(Number(cleanliness.score));
+    const labels={1:'Very explicit',2:'Mostly explicit',3:'Mixed',4:'Mostly clean',5:'Very clean'};
+    cleanlinessParts.push('<p><strong>'+score+'/5 · '+labels[score]+'</strong></p>');
+  }
+  if(cleanliness.reasoning)cleanlinessParts.push(paragraph(cleanliness.reasoning));
+  if(cleanliness.confidence)cleanlinessParts.push('<p><strong>Confidence:</strong> '+esc(cleanliness.confidence)+'</p>');
+  html+=section('Cleanliness rating',cleanlinessParts.length?cleanlinessParts.join(''):'<p>Not enough reliable information to rate this song.</p>');
   const language=a.explicit_language||{};
   const languageParts=[];
   if(language.level)languageParts.push('<p><strong>Language level:</strong> '+esc(language.level)+'</p>');
