@@ -32,6 +32,14 @@ function renderDeepDive(data){
   html+=section('Themes worth exploring',list(a.themes,x=>'<article><strong>'+esc(x.name||'Theme')+'</strong>'+paragraph(x.analysis)+'</article>'));
   html+=section('A closer reading',paragraph(a.close_reading));
   html+=section('Possible interpretations',list(a.interpretations,x=>'<article><strong>'+esc(x.reading||'Interpretation')+'</strong>'+paragraph(x.reasoning)+'</article>'));
+  const language=a.explicit_language||{};
+  const languageParts=[];
+  if(language.level)languageParts.push('<p><strong>Language level:</strong> '+esc(language.level)+'</p>');
+  if(Array.isArray(language.words)&&language.words.length)languageParts.push('<p><strong>Words identified:</strong> '+language.words.map(esc).join(', ')+'</p>');
+  if(language.context)languageParts.push(paragraph(language.context));
+  if(language.impact)languageParts.push('<p><strong>Effect on the song:</strong> '+esc(language.impact)+'</p>');
+  if(language.clean_version)languageParts.push('<p><strong>Clean version:</strong> '+esc(language.clean_version)+'</p>');
+  html+=section('Explicit language',languageParts.length?languageParts.join(''):'<p>No reliable information about explicit language was available.</p>'); 
   html+=section('Content guide',Array.isArray(a.content_guide)&&a.content_guide.length?'<ul>'+a.content_guide.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<p>No reliable content advisory was found.</p>');
   html+=section('What is known — and what is interpretation',paragraph(a.confidence_notes));
   if(data.sources?.length)html+=section('Sources', '<ul class="source-list">'+data.sources.map(s=>'<li><a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.title||s.url)+' ↗</a></li>').join('')+'</ul>');
