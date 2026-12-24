@@ -302,19 +302,23 @@ Use web research. Prefer primary sources: artist/songwriter interviews, official
 
 Return ONLY valid JSON with these keys:
 {
- "overview": "2-3 sentence introduction",
- "background": "What is documented about the song's creation, context, or inspiration. If no reliable information is found, say so plainly. Never invent artist intentions.",
- "themes": [{"name":"theme","analysis":"original analysis in your own words"}],
- "close_reading": "Discuss imagery, narrative, structure, and lyrical ideas at a high level. Do NOT quote or reproduce lyrics.",
- "interpretations": [{"reading":"possible interpretation","reasoning":"why this reading is plausible"}],
+ "overview": "A compelling 2-3 sentence reading of what makes this song interesting beneath the surface.",
+ "background": "Only documented context that genuinely helps explain the song: its creation, inspiration, release-era context, or story. If reliable information is unavailable, say so.",
+ "themes": [{"name":"specific theme","analysis":"thoughtful original analysis explaining how the song develops this theme"}],
+ "close_reading": "A detailed, original close reading of the song’s lyrical ideas: imagery, metaphors, symbols, contrasts, narrative voice, emotional shifts, repetition, and structure. Explain how the parts connect. Never quote or reproduce lyrics.",
+ "interpretations": [{"reading":"a distinct, thoughtful interpretation","reasoning":"specific clues in the song that support this reading, plus what remains uncertain"}],
  "content_guide": ["brief, neutral advisories only when supported by sources or clearly apparent in the work; otherwise say no reliable advisory found"],
- "confidence_notes": "Explain what is confirmed versus interpretive, and note important information that could not be verified."
+ "confidence_notes": "Clearly separate documented facts from your interpretation. Explain what evidence supports the reading and what cannot be confirmed."
 }
 
 Rules:
+- Prioritize meaningful interpretation over generic biography or surface-level summaries.
+- Make each theme and interpretation specific to this song, not interchangeable observations that could fit any song.
+- Ground interpretations in imagery, contrasts, narrative perspective, repetition, and changes in tone, without quoting lyrics.
+- Offer multiple plausible readings when the song supports them; do not force a single definitive meaning.
 - Separate documented facts from interpretations.
-- Do not claim to know the songwriter's private intention.
-- Do not invent interviews, quotes, credits, dates, or events.
+- Never claim to know a songwriter's private intention unless a reliable source explicitly documents what they said.
+- Do not invent interviews, quotes, credits, dates, or events. Cite sources for factual background and distinguish sourced facts from analysis.
 - If sources disagree, mention the uncertainty.
 - Do not include copyrighted lyrics or long quotations.
 - Keep the writing accessible, nuanced, and non-graphic.
