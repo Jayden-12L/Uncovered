@@ -308,7 +308,7 @@ Return ONLY valid JSON with these keys:
  "close_reading": "A detailed, original close reading of the song’s lyrical ideas: imagery, metaphors, symbols, contrasts, narrative voice, emotional shifts, repetition, and structure. Explain how the parts connect. Never quote or reproduce lyrics.",
  "interpretations": [{"reading":"a distinct, thoughtful interpretation","reasoning":"specific clues in the song that support this reading, plus what remains uncertain"}],
  "cleanliness_rating": {
-   "score": 1, // Return an integer from 1 to 5, or null only when there is no reasonable basis to estimate.
+   "score": 3,
    "reasoning": "Briefly explain the rating based on verified profanity, sexual innuendo, and mature lyrical themes. Keep it neutral and non-graphic. Do not rate the artist or listener.",
    "confidence": "High, medium, low, or unable to verify; reflect how much of the song's content could actually be checked."
  },
