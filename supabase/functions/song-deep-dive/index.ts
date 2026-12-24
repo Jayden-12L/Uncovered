@@ -307,6 +307,11 @@ Return ONLY valid JSON with these keys:
  "themes": [{"name":"specific theme","analysis":"thoughtful original analysis explaining how the song develops this theme"}],
  "close_reading": "A detailed, original close reading of the song’s lyrical ideas: imagery, metaphors, symbols, contrasts, narrative voice, emotional shifts, repetition, and structure. Explain how the parts connect. Never quote or reproduce lyrics.",
  "interpretations": [{"reading":"a distinct, thoughtful interpretation","reasoning":"specific clues in the song that support this reading, plus what remains uncertain"}],
+ "cleanliness_rating": {
+   "score": "Integer from 1 to 5: 5 = very clean, 4 = mostly clean, 3 = mixed, 2 = mostly explicit/suggestive, 1 = very explicit/suggestive. Use null if evidence is insufficient.",
+   "reasoning": "Briefly explain the rating based on verified profanity, sexual innuendo, and mature lyrical themes. Keep it neutral and non-graphic. Do not rate the artist or listener.",
+   "confidence": "High, medium, low, or unable to verify; reflect how much of the song's content could actually be checked."
+ },
  "explicit_language": {
    "level": "None, mild, moderate, or strong; use 'Unable to verify' if reliable evidence is insufficient",
    "words": ["briefly list only profanity or vulgar terms you can confidently verify are actually used; otherwise return an empty array"],
@@ -328,6 +333,8 @@ Rules:
 - Do not invent interviews, quotes, credits, dates, or events. Cite sources for factual background and distinguish sourced facts from analysis.
 - If sources disagree, mention the uncertainty.
 - For explicit_language, identify individual profanity/vulgar terms only when you can confidently verify they occur in this exact recording from reliable accessible evidence; never infer words from the artist, genre, title, or an explicit label. If you cannot verify the language, set level to "Unable to verify", words to [], and explain the limitation in context.
+- For cleanliness_rating, use the 1–5 scale exactly as defined in the JSON schema. Consider verified profanity, sexual innuendo, and mature lyrical themes together; a song can be clean of swear words but still be suggestive. Base the score on the actual song, not its genre, artist, popularity, or platform label. If the lyrics/content cannot be reliably checked, set score to null and confidence to "unable to verify" rather than guessing.
+- Keep the explanation neutral, brief, and non-graphic; this is an informational content estimate, not an official rating.
 - Do not quote lyric lines or provide surrounding lyric text. A short list of isolated profanity terms is allowed only when verified; keep the discussion neutral and non-graphic.
 - Do not claim a clean/radio edit exists unless you can verify it from a reliable source.
 - Do not include copyrighted lyrics or long quotations.
