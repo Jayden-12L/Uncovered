@@ -24,7 +24,4 @@
 .ai-loading span:nth-child(2){animation-delay:.2s}.ai-loading span:nth-child(3){animation-delay:.4s}
 @keyframes aiPulse{from{opacity:.25;transform:translateY(0)}to{opacity:1;transform:translateY(-4px)}}
 .data-source{font-size:11px;color:var(--muted);line-height:1.6;margin-top:14px}
-.credit-list{display:grid;gap:8px}
-.credit-item{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid var(--line);font-size:12px}
-.credit-item span{color:var(--muted);text-transform:capitalize}
-@media(max-width:640px){.ai-analysis-card{padding:17px;border-radius:14px}.ai-heading h3{font-size:21px}.ai-section p,.ai-section li{font-size:13px}.credit-item{font-size:11px}}
+@media(max-width:640px){.ai-analysis-card{padding:17px;border-radius:14px}.ai-heading h3{font-size:21px}.ai-section p,.ai-section li{font-size:13px}}
