@@ -7,8 +7,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f7f8f5",
-  "theme_color": "#111412",
+  "background_color": "#f8f7f2",
+  "theme_color": "#315d49",
   "icons": [
     {
       "src": "icons/uncovered.svg",
