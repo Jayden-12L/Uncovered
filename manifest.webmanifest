@@ -11,6 +11,12 @@
   "theme_color": "#315d49",
   "icons": [
     {
+      "src": "icons/uncovered-apple-touch-icon.png?v=2",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
       "src": "icons/uncovered.svg",
       "sizes": "any",
       "type": "image/svg+xml",
