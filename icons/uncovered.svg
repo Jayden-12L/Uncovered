@@ -1,4 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#111412"/>
-  <text x="256" y="330" text-anchor="middle" fill="#f7f8f5" font-family="Georgia, 'Times New Roman', serif" font-size="292" font-weight="400" letter-spacing="-24">u.</text>
+  <rect width="512" height="512" fill="#f8f7f2"/>
+  <rect x="18" y="18" width="476" height="476" rx="142" fill="#315d49"/>
+  <text x="256" y="357" text-anchor="middle" fill="#ffffff"
+        font-family="Georgia, 'Times New Roman', serif"
+        font-size="300" font-style="italic" font-weight="bold"
+        letter-spacing="-18">u.</text>
 </svg>
