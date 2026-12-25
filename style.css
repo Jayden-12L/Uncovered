@@ -25,3 +25,13 @@
 @keyframes aiPulse{from{opacity:.25;transform:translateY(0)}to{opacity:1;transform:translateY(-4px)}}
 .data-source{font-size:11px;color:var(--muted);line-height:1.6;margin-top:14px}
 @media(max-width:640px){.ai-analysis-card{padding:17px;border-radius:14px}.ai-heading h3{font-size:21px}.ai-section p,.ai-section li{font-size:13px}}
+
+
+/* Prevent iPhone Safari from auto-zooming when a field is focused */
+@media (max-width: 768px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
