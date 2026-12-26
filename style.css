@@ -36,3 +36,19 @@
     font-size: 16px !important;
   }
 }
+
+
+/* Music links and review lookup */
+.music-review-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:25px 0 8px}
+.music-panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:22px;min-width:0}
+.music-panel h3{font:500 21px 'Playfair Display';margin:9px 0 16px}
+.music-service-links{display:flex;flex-wrap:wrap;gap:9px}
+.music-service-link{display:inline-flex;align-items:center;gap:14px;padding:11px 14px;border:1px solid var(--line);border-radius:6px;color:var(--text);text-decoration:none;font-size:11px;font-weight:700}
+.music-service-link span{color:var(--green)}
+.review-source-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.review-source-row strong,.review-source-row small{display:block}
+.review-source-row strong{font-size:12px}
+.review-source-row small{font-size:10px;color:var(--muted);margin-top:4px}
+.review-source-row a{color:var(--green);font-size:11px;font-weight:700;text-decoration:none;white-space:nowrap}
+.review-note{font-size:10px!important;line-height:1.6!important;color:var(--muted)!important;margin:12px 0 0!important}
+@media(max-width:640px){.music-review-grid{grid-template-columns:1fr;gap:10px;padding-top:18px}.music-panel{padding:17px}.music-panel h3{font-size:19px}}
