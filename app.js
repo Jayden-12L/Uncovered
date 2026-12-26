@@ -21,65 +21,11 @@ function openSong(song,options={}){state.current=song;state.previousPage=documen
     <div class="review-source-row"><div><strong>Pitchfork</strong><small>Album review and score</small></div><a href="https://pitchfork.com/search/?query=${encodeURIComponent((song.collectionName||song.trackName)+' '+song.artistName)}" target="_blank" rel="noopener">Find review ↗</a></div>
     <p class="review-note">Pitchfork scores albums, not individual tracks. Uncovered won't display a number unless it can verify the exact album review.</p><a class="community-source-link" href="https://www.google.com/search?q=${encodeURIComponent('site:albumoftheyear.org/album '+(song.collectionName||song.trackName)+' '+song.artistName)}" target="_blank" rel="noopener">Find this album on Album of the Year ↗</a>
   </section>
-  <section class="music-panel musicbrainz-panel"><div class="eyebrow">COMMUNITY RATING</div><h3>MusicBrainz</h3><div id="musicbrainz-rating" class="musicbrainz-rating"><span class="rating-loading"></span><span>Checking community ratings…</span></div><p class="review-note">A community average from MusicBrainz users, not a professional critic score.</p></section>
 </div>
 <div class="detail-body"><div class="detail-main"><div class="eyebrow">LOOK CLOSER</div><h2>There's more to this song.</h2><p>Every track has layers: the words on the surface, the ideas underneath, and the world in which it was created. This is where we start pulling those threads apart.</p>
 <div class="analysis-placeholder ai-analysis-card"><div class="ai-heading"><div><div class="eyebrow">THE UNCOVERED DEEP DIVE</div><h3>Let's look beneath the surface.</h3></div><span class="ai-mark">✳</span></div><p id="ai-status">Researching this song and gathering sources. This can take a little while.</p><div id="ai-analysis"></div></div></div>
 <aside class="detail-sidebar"><h3>At a glance</h3><div class="meta-row"><span>Artist</span><strong>${esc(song.artistName)}</strong></div><div class="meta-row"><span>Album</span><strong>${esc(song.collectionName||'Single')}</strong></div><div class="meta-row"><span>Released</span><strong>${year}</strong></div><div class="meta-row"><span>Track length</span><strong>${duration}</strong></div><div class="meta-row"><span>Genre</span><strong>${esc(song.primaryGenreName||'Not listed')}</strong></div><div class="meta-row"><span>Label</span><strong>${esc(song.recordLabel||'Not listed')}</strong></div></aside></div>`;
-$('#save-song').addEventListener('click',()=>toggleSave(song));loadMusicBrainzRating(song);$('#search-artist').addEventListener('click',()=>{showPage('home');$('#search-input').value=song.artistName;search(song.artistName)});let cached=null;try{cached=JSON.parse(sessionStorage.getItem('uncovered-deep-dive')||'null')}catch(e){}if(cached&&cached.trackId===song.trackId&&cached.data){$('#ai-status').textContent=cached.status||'Research complete';renderDeepDive(cached.data)}else generateDeepDive(song)}
-
-const musicBrainzCache=new Map();
-const musicBrainzWait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-function musicBrainzMatch(recording,song){
-  const title=String(recording.title||'').trim().toLowerCase();
-  const wanted=String(song.trackName||'').trim().toLowerCase();
-  const credits=(recording['artist-credit']||[]).map(x=>typeof x==='string'?'':x.name||x.artist?.name||'').join(' ').toLowerCase();
-  const artist=String(song.artistName||'').toLowerCase();
-  return title===wanted && !!credits && (credits.includes(artist)||artist.includes(credits));
-}
-async function loadMusicBrainzRating(song){
-  const target=$('#musicbrainz-rating');
-  if(!target)return;
-  const cacheKey=String(song.trackId);
-  if(musicBrainzCache.has(cacheKey)){renderMusicBrainzRating(musicBrainzCache.get(cacheKey));return;}
-  target.innerHTML='<span class="rating-loading"></span><span>Checking community ratings…</span>';
-  try{
-    const query='recording:"'+String(song.trackName).replace(/["\\]/g,' ')+'" AND artist:"'+String(song.artistName).replace(/["\\]/g,' ')+'"';
-    const searchUrl='https://musicbrainz.org/ws/2/recording/?fmt=json&limit=8&query='+encodeURIComponent(query);
-    const searchResponse=await fetch(searchUrl,{headers:{Accept:'application/json'}});
-    if(!searchResponse.ok)throw new Error('MusicBrainz search is temporarily unavailable.');
-    const searchData=await searchResponse.json();
-    const candidates=searchData.recordings||[];
-    const match=candidates.find(r=>musicBrainzMatch(r,song));
-    if(!match){const result={status:'none',trackId:song.trackId};musicBrainzCache.set(cacheKey,result);renderMusicBrainzRating(result);return;}
-    await musicBrainzWait(1100);
-    const detailResponse=await fetch('https://musicbrainz.org/ws/2/recording/'+encodeURIComponent(match.id)+'?fmt=json&inc=ratings',{headers:{Accept:'application/json'}});
-    if(!detailResponse.ok)throw new Error('The community rating could not be loaded.');
-    const detail=await detailResponse.json();
-    const rating=detail.rating||{};
-    const value=Number(rating.value);
-    const votes=Number(rating['votes-count']||0);
-    const result=Number.isFinite(value)&&votes>0?{status:'rated',value,votes,url:'https://musicbrainz.org/recording/'+match.id}:{status:'unrated',url:'https://musicbrainz.org/recording/'+match.id};
-    musicBrainzCache.set(cacheKey,result);
-    result.trackId=song.trackId;
-    renderMusicBrainzRating(result);
-  }catch(error){
-    renderMusicBrainzRating({status:'error',trackId:song.trackId,message:error.message||'Could not retrieve this rating.'});
-  }
-}
-function renderMusicBrainzRating(result){
-  if(state.current?.trackId && result.trackId && state.current.trackId!==result.trackId)return;
-  const target=$('#musicbrainz-rating');
-  if(!target)return;
-  if(result.status==='rated'){
-    target.innerHTML='<strong class="community-score">'+result.value.toFixed(1)+'/5</strong><span class="community-votes">'+result.votes.toLocaleString()+' community '+(result.votes===1?'rating':'ratings')+'</span><a class="community-source-link" href="'+esc(result.url)+'" target="_blank" rel="noopener">View on MusicBrainz ↗</a>';
-  }else if(result.status==='unrated'||result.status==='none'){
-    target.innerHTML='<span class="community-empty">No community rating available yet.</span>'+(result.url?'<a class="community-source-link" href="'+esc(result.url)+'" target="_blank" rel="noopener">View recording ↗</a>':'');
-  }else{
-    target.innerHTML='<span class="community-empty">Rating temporarily unavailable.</span><button type="button" class="rating-retry" id="retry-musicbrainz">Try again</button>';
-    $('#retry-musicbrainz')?.addEventListener('click',()=>loadMusicBrainzRating(state.current||{}));
-  }
-}
+$('#save-song').addEventListener('click',()=>toggleSave(song));$('#search-artist').addEventListener('click',()=>{showPage('home');$('#search-input').value=song.artistName;search(song.artistName)});let cached=null;try{cached=JSON.parse(sessionStorage.getItem('uncovered-deep-dive')||'null')}catch(e){}if(cached&&cached.trackId===song.trackId&&cached.data){$('#ai-status').textContent=cached.status||'Research complete';renderDeepDive(cached.data)}else generateDeepDive(song)}
 
 function toggleSave(song){const i=state.saved.findIndex(x=>x.trackId===song.trackId);if(i>=0){state.saved.splice(i,1);toast('Removed from your saved songs')}else{state.saved.push(song);toast('Saved to your collection')}localStorage.setItem('uncovered-saved',JSON.stringify(state.saved));updateSavedCount();if(state.current?.trackId===song.trackId)$('#save-song').textContent=i>=0?'☆ Save song':'✓ Saved';if($('#saved-page').classList.contains('active-page'))renderSaved()}
 
