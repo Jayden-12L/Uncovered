@@ -35,7 +35,7 @@ function musicBrainzMatch(recording,song){
   const wanted=String(song.trackName||'').trim().toLowerCase();
   const credits=(recording['artist-credit']||[]).map(x=>typeof x==='string'?'':x.name||x.artist?.name||'').join(' ').toLowerCase();
   const artist=String(song.artistName||'').toLowerCase();
-  return title===wanted && (credits.includes(artist)||artist.includes(credits));
+  return title===wanted && !!credits && (credits.includes(artist)||artist.includes(credits));
 }
 async function loadMusicBrainzRating(song){
   const target=$('#musicbrainz-rating');
@@ -61,12 +61,14 @@ async function loadMusicBrainzRating(song){
     const votes=Number(rating['votes-count']||0);
     const result=Number.isFinite(value)&&votes>0?{status:'rated',value,votes,url:'https://musicbrainz.org/recording/'+match.id}:{status:'unrated',url:'https://musicbrainz.org/recording/'+match.id};
     musicBrainzCache.set(cacheKey,result);
+    result.trackId=song.trackId;
     renderMusicBrainzRating(result);
   }catch(error){
-    renderMusicBrainzRating({status:'error',message:error.message||'Could not retrieve this rating.'});
+    renderMusicBrainzRating({status:'error',trackId:song.trackId,message:error.message||'Could not retrieve this rating.'});
   }
 }
 function renderMusicBrainzRating(result){
+  if(state.current?.trackId && result.trackId && state.current.trackId!==result.trackId)return;
   const target=$('#musicbrainz-rating');
   if(!target)return;
   if(result.status==='rated'){
