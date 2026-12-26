@@ -19,7 +19,7 @@ function openSong(song,options={}){state.current=song;state.previousPage=documen
   </div></section>
   <section class="music-panel"><div class="eyebrow">CRITICAL RECEPTION</div><h3>What did the critics think?</h3>
     <div class="review-source-row"><div><strong>Pitchfork</strong><small>Album review and score</small></div><a href="https://pitchfork.com/search/?query=${encodeURIComponent((song.collectionName||song.trackName)+' '+song.artistName)}" target="_blank" rel="noopener">Find review ↗</a></div>
-    <p class="review-note">Pitchfork scores albums, not individual tracks. Uncovered won't display a number unless it can verify the exact album review.</p>
+    <p class="review-note">Pitchfork scores albums, not individual tracks. Uncovered won't display a number unless it can verify the exact album review.</p><a class="community-source-link" href="https://www.google.com/search?q=${encodeURIComponent('site:albumoftheyear.org/album '+(song.collectionName||song.trackName)+' '+song.artistName)}" target="_blank" rel="noopener">Find this album on Album of the Year ↗</a>
   </section>
   <section class="music-panel musicbrainz-panel"><div class="eyebrow">COMMUNITY RATING</div><h3>MusicBrainz</h3><div id="musicbrainz-rating" class="musicbrainz-rating"><span class="rating-loading"></span><span>Checking community ratings…</span></div><p class="review-note">A community average from MusicBrainz users, not a professional critic score.</p></section>
 </div>
@@ -51,7 +51,7 @@ async function loadMusicBrainzRating(song){
     const searchData=await searchResponse.json();
     const candidates=searchData.recordings||[];
     const match=candidates.find(r=>musicBrainzMatch(r,song));
-    if(!match){const result={status:'none'};musicBrainzCache.set(cacheKey,result);renderMusicBrainzRating(result);return;}
+    if(!match){const result={status:'none',trackId:song.trackId};musicBrainzCache.set(cacheKey,result);renderMusicBrainzRating(result);return;}
     await musicBrainzWait(1100);
     const detailResponse=await fetch('https://musicbrainz.org/ws/2/recording/'+encodeURIComponent(match.id)+'?fmt=json&inc=ratings',{headers:{Accept:'application/json'}});
     if(!detailResponse.ok)throw new Error('The community rating could not be loaded.');
