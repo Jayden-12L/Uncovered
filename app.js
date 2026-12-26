@@ -17,10 +17,6 @@ function openSong(song,options={}){state.current=song;state.previousPage=documen
     <a class="music-service-link" href="https://music.youtube.com/search?q=${encodeURIComponent(song.trackName+' '+song.artistName)}" target="_blank" rel="noopener">YouTube Music <span>↗</span></a>
     ${song.trackViewUrl?'<a class="music-service-link" href="'+esc(song.trackViewUrl)+'" target="_blank" rel="noopener">Apple Music <span>↗</span></a>':''}
   </div></section>
-  <section class="music-panel"><div class="eyebrow">CRITICAL RECEPTION</div><h3>What did the critics think?</h3>
-    <div class="review-source-row"><div><strong>Pitchfork</strong><small>Album review and score</small></div><a href="https://pitchfork.com/search/?query=${encodeURIComponent((song.collectionName||song.trackName)+' '+song.artistName)}" target="_blank" rel="noopener">Find review ↗</a></div>
-    <p class="review-note">Pitchfork scores albums, not individual tracks. Uncovered won't display a number unless it can verify the exact album review.</p><a class="community-source-link" href="https://www.google.com/search?q=${encodeURIComponent('site:albumoftheyear.org/album '+(song.collectionName||song.trackName)+' '+song.artistName)}" target="_blank" rel="noopener">Find this album on Album of the Year ↗</a>
-  </section>
 </div>
 <div class="detail-body"><div class="detail-main"><div class="eyebrow">LOOK CLOSER</div><h2>There's more to this song.</h2><p>Every track has layers: the words on the surface, the ideas underneath, and the world in which it was created. This is where we start pulling those threads apart.</p>
 <div class="analysis-placeholder ai-analysis-card"><div class="ai-heading"><div><div class="eyebrow">THE UNCOVERED DEEP DIVE</div><h3>Let's look beneath the surface.</h3></div><span class="ai-mark">✳</span></div><p id="ai-status">Researching this song and gathering sources. This can take a little while.</p><div id="ai-analysis"></div></div></div>
